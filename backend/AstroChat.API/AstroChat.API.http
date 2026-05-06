@@ -1,0 +1,6 @@
+@AstroChat.API_HostAddress = http://localhost:5247
+
+GET {{AstroChat.API_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

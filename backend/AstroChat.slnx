@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="AstroChat.API/AstroChat.API.csproj" />
+  <Project Path="AstroChat.Application/AstroChat.Application.csproj" />
+  <Project Path="AstroChat.Domain/AstroChat.Domain.csproj" />
+  <Project Path="AstroChat.Infrastructure/AstroChat.Infrastructure.csproj" />
+</Solution>

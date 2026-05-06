@@ -1,0 +1,24 @@
+C:\Users\ayush\Downloads\astrosky-clone-main (2)\Astro-final\backend\AstroChat.Domain\bin\Debug\net10.0\AstroChat.Domain.deps.json
+C:\Users\ayush\Downloads\astrosky-clone-main (2)\Astro-final\backend\AstroChat.Domain\bin\Debug\net10.0\AstroChat.Domain.dll
+C:\Users\ayush\Downloads\astrosky-clone-main (2)\Astro-final\backend\AstroChat.Domain\bin\Debug\net10.0\AstroChat.Domain.pdb
+C:\Users\ayush\Downloads\astrosky-clone-main (2)\Astro-final\backend\AstroChat.Domain\obj\Debug\net10.0\AstroChat.Domain.csproj.AssemblyReference.cache
+C:\Users\ayush\Downloads\astrosky-clone-main (2)\Astro-final\backend\AstroChat.Domain\obj\Debug\net10.0\AstroChat.Domain.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\ayush\Downloads\astrosky-clone-main (2)\Astro-final\backend\AstroChat.Domain\obj\Debug\net10.0\AstroChat.Domain.AssemblyInfoInputs.cache
+C:\Users\ayush\Downloads\astrosky-clone-main (2)\Astro-final\backend\AstroChat.Domain\obj\Debug\net10.0\AstroChat.Domain.AssemblyInfo.cs
+C:\Users\ayush\Downloads\astrosky-clone-main (2)\Astro-final\backend\AstroChat.Domain\obj\Debug\net10.0\AstroChat.Domain.csproj.CoreCompileInputs.cache
+C:\Users\ayush\Downloads\astrosky-clone-main (2)\Astro-final\backend\AstroChat.Domain\obj\Debug\net10.0\AstroChat.Domain.dll
+C:\Users\ayush\Downloads\astrosky-clone-main (2)\Astro-final\backend\AstroChat.Domain\obj\Debug\net10.0\refint\AstroChat.Domain.dll
+C:\Users\ayush\Downloads\astrosky-clone-main (2)\Astro-final\backend\AstroChat.Domain\obj\Debug\net10.0\AstroChat.Domain.pdb
+C:\Users\ayush\Downloads\astrosky-clone-main (2)\Astro-final\backend\AstroChat.Domain\obj\Debug\net10.0\ref\AstroChat.Domain.dll
+C:\Users\ayush\OneDrive\Desktop\Astro-final\backend\AstroChat.Domain\bin\Debug\net10.0\AstroChat.Domain.deps.json
+C:\Users\ayush\OneDrive\Desktop\Astro-final\backend\AstroChat.Domain\bin\Debug\net10.0\AstroChat.Domain.dll
+C:\Users\ayush\OneDrive\Desktop\Astro-final\backend\AstroChat.Domain\bin\Debug\net10.0\AstroChat.Domain.pdb
+C:\Users\ayush\OneDrive\Desktop\Astro-final\backend\AstroChat.Domain\obj\Debug\net10.0\AstroChat.Domain.csproj.AssemblyReference.cache
+C:\Users\ayush\OneDrive\Desktop\Astro-final\backend\AstroChat.Domain\obj\Debug\net10.0\AstroChat.Domain.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\ayush\OneDrive\Desktop\Astro-final\backend\AstroChat.Domain\obj\Debug\net10.0\AstroChat.Domain.AssemblyInfoInputs.cache
+C:\Users\ayush\OneDrive\Desktop\Astro-final\backend\AstroChat.Domain\obj\Debug\net10.0\AstroChat.Domain.AssemblyInfo.cs
+C:\Users\ayush\OneDrive\Desktop\Astro-final\backend\AstroChat.Domain\obj\Debug\net10.0\AstroChat.Domain.csproj.CoreCompileInputs.cache
+C:\Users\ayush\OneDrive\Desktop\Astro-final\backend\AstroChat.Domain\obj\Debug\net10.0\AstroChat.Domain.dll
+C:\Users\ayush\OneDrive\Desktop\Astro-final\backend\AstroChat.Domain\obj\Debug\net10.0\refint\AstroChat.Domain.dll
+C:\Users\ayush\OneDrive\Desktop\Astro-final\backend\AstroChat.Domain\obj\Debug\net10.0\AstroChat.Domain.pdb
+C:\Users\ayush\OneDrive\Desktop\Astro-final\backend\AstroChat.Domain\obj\Debug\net10.0\ref\AstroChat.Domain.dll
