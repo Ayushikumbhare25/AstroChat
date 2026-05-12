@@ -16,6 +16,8 @@ public class Astrologer
     public int MaxConcurrentChats { get; set; } = 3;
     public int ActiveChatCount { get; set; } = 0;
     public AstrologerStatus Status { get; set; } = AstrologerStatus.Offline;
+     public string? SignalRConnectionId { get; set; }         //ayushiaman
+     public DateTime? LastSeenAt { get; set; }           //ayushiaman
     public DateTime? StatusUpdatedAt { get; set; }
     public bool IsVerified { get; set; } = false;
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
@@ -24,4 +26,5 @@ public class Astrologer
     public User User { get; set; } = null!;
     public ICollection<Chat> AssignedChats { get; set; } = new List<Chat>();
     public ICollection<ChatAssignment> ChatAssignments { get; set; } = new List<ChatAssignment>();
+    public ICollection<Chat> CurrentChats { get; set; } = new List<Chat>();
 }

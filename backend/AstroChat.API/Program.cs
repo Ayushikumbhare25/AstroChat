@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.Json;
+using AstroChat.API.Services;
 using AstroChat.API.Hubs;
 using AstroChat.Application.Interfaces;
 using AstroChat.Application.Services;
@@ -78,7 +79,7 @@ builder.Services.AddSignalR(options =>
 });
 
 // ============================================================
-// 4. CORS — Allow your Lovable frontend URL
+// 4. CORS — Allow your frontend URL
 // ============================================================
 builder.Services.AddCors(options =>
 {
@@ -105,6 +106,11 @@ builder.Services.AddScoped<IAuthService,       AuthService>();
 builder.Services.AddScoped<IAstrologerService, AstrologerService>();
 builder.Services.AddScoped<IChatService,       ChatService>();
 builder.Services.AddScoped<IAIService,         AIService>();
+builder.Services.AddScoped<IHandoverService, HandoverService>();
+
+builder.Services.AddHttpClient<
+    IAISummaryService,
+    AISummaryService>();
 
 // ============================================================
 // 6. SWAGGER

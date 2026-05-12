@@ -32,3 +32,7 @@ C:\Users\ayush\OneDrive\Desktop\Astro-final\backend\AstroChat.Application\obj\De
 C:\Users\ayush\OneDrive\Desktop\Astro-final\backend\AstroChat.Application\obj\Debug\net10.0\refint\AstroChat.Application.dll
 C:\Users\ayush\OneDrive\Desktop\Astro-final\backend\AstroChat.Application\obj\Debug\net10.0\AstroChat.Application.pdb
 C:\Users\ayush\OneDrive\Desktop\Astro-final\backend\AstroChat.Application\obj\Debug\net10.0\ref\AstroChat.Application.dll
+C:\Users\ayush\OneDrive\Desktop\Astro-final\backend\AstroChat.Application\obj\Debug\net10.0\AstroChat.Application.sourcelink.json
+c:\Users\ayush\OneDrive\Desktop\Astro-final\backend\tmpbuildDebug\net10.0\AstroChat.Application.deps.json
+c:\Users\ayush\OneDrive\Desktop\Astro-final\backend\tmpbuildDebug\net10.0\AstroChat.Application.dll
+c:\Users\ayush\OneDrive\Desktop\Astro-final\backend\tmpbuildDebug\net10.0\AstroChat.Application.pdb

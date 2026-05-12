@@ -23,7 +23,7 @@ public class ChatService : IChatService
         _aiService = aiService;
     }
 
-    // ✅ CREATE CHAT
+    // CREATE CHAT
     public async Task<ChatDto> CreateChatAsync(Guid userId, CreateChatDto dto)
     {
         var user = await _db.Users.FindAsync(userId)
@@ -112,7 +112,8 @@ public class ChatService : IChatService
             SenderId = senderId,
             SenderRole = senderRole,
             Content = content,
-            MessageType = messageType,
+           MessageType = messageType,
+           //MessageType = Enum.Parse<MessageType>(messageType),     //ayushiaman
             CreatedAt = DateTime.UtcNow
         };
 
@@ -130,7 +131,7 @@ public class ChatService : IChatService
         };
     }
 
-    // ✅ SEND MESSAGE (DTO)
+    //  SEND MESSAGE (DTO)
     public async Task<MessageDto> SendMessageAsync(SendMessageDto dto)
     {
         return await SendMessageAsync(
@@ -141,7 +142,7 @@ public class ChatService : IChatService
         );
     }
 
-    // ✅ GET CHAT
+    // GET CHAT
     public async Task<ChatDto> GetChatAsync(Guid chatId)
     {
         var chat = await _db.Chats

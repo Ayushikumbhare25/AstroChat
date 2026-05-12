@@ -1,5 +1,6 @@
 using AstroChat.Application.Interfaces;
 using AstroChat.Domain.Entities;
+using AstroChat.Domain.Enums;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using OpenAI;
@@ -30,7 +31,8 @@ public class AIService : IAIService
 
             var conversation = string.Join("\n",
                 messages
-                    .Where(m => m.MessageType != "System")
+                    // .Where(m => m.MessageType != "System")
+                    .Where(m =>m.MessageType != "System")       //ayushiaman
                     .Select(m => $"[{m.SenderRole}]: {m.Content}"));
 
             var prompt = $"""
@@ -68,7 +70,8 @@ public class AIService : IAIService
             .Take(3)
             .ToList();
 
-        var totalMessages = messages.Count(m => m.MessageType != "System");
+        // var totalMessages = messages.Count(m => m.MessageType != "System");
+        var totalMessages = messages.Count(m => m.MessageType !=  "System"); //ayushiaman
 
         return $"Client {user.Username} from {user.CountryName} had a consultation " +
                $"with {totalMessages} messages exchanged. " +

@@ -49,11 +49,17 @@ namespace AstroChat.Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("text[]");
 
+                    b.Property<DateTime?>("LastSeenAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<int>("MaxConcurrentChats")
                         .HasColumnType("integer");
 
                     b.Property<decimal>("Rating")
                         .HasColumnType("numeric");
+
+                    b.Property<string>("SignalRConnectionId")
+                        .HasColumnType("text");
 
                     b.PrimitiveCollection<List<string>>("Specializations")
                         .IsRequired()
@@ -105,6 +111,9 @@ namespace AstroChat.Infrastructure.Migrations
                     b.Property<bool>("IsAiAssisted")
                         .HasColumnType("boolean");
 
+                    b.Property<Guid?>("OriginalAstrologerId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTime?>("StartedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -121,6 +130,8 @@ namespace AstroChat.Infrastructure.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("CurrentAstrologerId");
+
+                    b.HasIndex("OriginalAstrologerId");
 
                     b.HasIndex("UserId");
 
@@ -162,6 +173,41 @@ namespace AstroChat.Infrastructure.Migrations
                     b.HasIndex("ChatId");
 
                     b.ToTable("ChatAssignments");
+                });
+
+            modelBuilder.Entity("AstroChat.Domain.Entities.ChatHandover", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("AISummary")
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("ChatId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("FromAstrologerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("HandedOverAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Reason")
+                        .HasColumnType("text");
+
+                    b.Property<Guid?>("ToAstrologerId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ChatId");
+
+                    b.HasIndex("FromAstrologerId");
+
+                    b.HasIndex("ToAstrologerId");
+
+                    b.ToTable("ChatHandovers");
                 });
 
             modelBuilder.Entity("AstroChat.Domain.Entities.Message", b =>
@@ -285,6 +331,10 @@ namespace AstroChat.Infrastructure.Migrations
                         .HasForeignKey("CurrentAstrologerId")
                         .OnDelete(DeleteBehavior.SetNull);
 
+                    b.HasOne("AstroChat.Domain.Entities.Astrologer", "OriginalAstrologer")
+                        .WithMany("CurrentChats")
+                        .HasForeignKey("OriginalAstrologerId");
+
                     b.HasOne("AstroChat.Domain.Entities.User", "User")
                         .WithMany("Chats")
                         .HasForeignKey("UserId")
@@ -292,6 +342,8 @@ namespace AstroChat.Infrastructure.Migrations
                         .IsRequired();
 
                     b.Navigation("CurrentAstrologer");
+
+                    b.Navigation("OriginalAstrologer");
 
                     b.Navigation("User");
                 });
@@ -313,6 +365,29 @@ namespace AstroChat.Infrastructure.Migrations
                     b.Navigation("Astrologer");
 
                     b.Navigation("Chat");
+                });
+
+            modelBuilder.Entity("AstroChat.Domain.Entities.ChatHandover", b =>
+                {
+                    b.HasOne("AstroChat.Domain.Entities.Chat", "Chat")
+                        .WithMany("Handovers")
+                        .HasForeignKey("ChatId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("AstroChat.Domain.Entities.Astrologer", "FromAstrologer")
+                        .WithMany()
+                        .HasForeignKey("FromAstrologerId");
+
+                    b.HasOne("AstroChat.Domain.Entities.Astrologer", "ToAstrologer")
+                        .WithMany()
+                        .HasForeignKey("ToAstrologerId");
+
+                    b.Navigation("Chat");
+
+                    b.Navigation("FromAstrologer");
+
+                    b.Navigation("ToAstrologer");
                 });
 
             modelBuilder.Entity("AstroChat.Domain.Entities.Message", b =>
@@ -339,11 +414,15 @@ namespace AstroChat.Infrastructure.Migrations
                     b.Navigation("AssignedChats");
 
                     b.Navigation("ChatAssignments");
+
+                    b.Navigation("CurrentChats");
                 });
 
             modelBuilder.Entity("AstroChat.Domain.Entities.Chat", b =>
                 {
                     b.Navigation("Assignments");
+
+                    b.Navigation("Handovers");
 
                     b.Navigation("Messages");
                 });

@@ -11,6 +11,7 @@ public class AppDbContext : DbContext
     public DbSet<Astrologer> Astrologers => Set<Astrologer>();
     public DbSet<Chat> Chats => Set<Chat>();
     public DbSet<Message> Messages => Set<Message>();
+    public DbSet<ChatHandover> ChatHandovers { get; set; }
     public DbSet<ChatAssignment> ChatAssignments => Set<ChatAssignment>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)

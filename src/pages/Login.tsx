@@ -39,12 +39,12 @@ const Login = () => {
       localStorage.setItem("token", token);
     }
 
-    // ✅ user info save karo (id + role)
+    //  user info save karo (id + role)
     if (response.data.user) {
       localStorage.setItem("user", JSON.stringify(response.data.user));
     }
 
-    // ✅ Redirect logic
+    //  Redirect logic
     if (role === "user") {
       navigate("/astrologer");
     } else {

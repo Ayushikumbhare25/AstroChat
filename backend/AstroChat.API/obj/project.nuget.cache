@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "dgSpecHash": "8VH5TRne92c=",
+  "dgSpecHash": "zoT7b6OxUbQ=",
   "success": true,
   "projectFilePath": "C:\\Users\\ayush\\OneDrive\\Desktop\\Astro-final\\backend\\AstroChat.API\\AstroChat.API.csproj",
   "expectedPackageFiles": [
@@ -51,7 +51,8 @@
     "C:\\Users\\ayush\\.nuget\\packages\\system.composition.runtime\\9.0.0\\system.composition.runtime.9.0.0.nupkg.sha512",
     "C:\\Users\\ayush\\.nuget\\packages\\system.composition.typedparts\\9.0.0\\system.composition.typedparts.9.0.0.nupkg.sha512",
     "C:\\Users\\ayush\\.nuget\\packages\\system.identitymodel.tokens.jwt\\8.17.0\\system.identitymodel.tokens.jwt.8.17.0.nupkg.sha512",
-    "C:\\Users\\ayush\\.nuget\\packages\\system.memory.data\\10.0.3\\system.memory.data.10.0.3.nupkg.sha512"
+    "C:\\Users\\ayush\\.nuget\\packages\\system.memory.data\\10.0.3\\system.memory.data.10.0.3.nupkg.sha512",
+    "C:\\Users\\ayush\\.nuget\\packages\\system.net.http.json\\10.0.7\\system.net.http.json.10.0.7.nupkg.sha512"
   ],
   "logs": [
     {
@@ -62,6 +63,18 @@
       "warningLevel": 1,
       "filePath": "C:\\Users\\ayush\\OneDrive\\Desktop\\Astro-final\\backend\\AstroChat.API\\AstroChat.API.csproj",
       "libraryId": "Microsoft.AspNetCore.SignalR",
+      "targetGraphs": [
+        "net10.0"
+      ]
+    },
+    {
+      "code": "NU1510",
+      "level": "Warning",
+      "message": "PackageReference System.Net.Http.Json will not be pruned. Consider removing this package from your dependencies, as it is likely unnecessary.",
+      "projectPath": "C:\\Users\\ayush\\OneDrive\\Desktop\\Astro-final\\backend\\AstroChat.API\\AstroChat.API.csproj",
+      "warningLevel": 1,
+      "filePath": "C:\\Users\\ayush\\OneDrive\\Desktop\\Astro-final\\backend\\AstroChat.API\\AstroChat.API.csproj",
+      "libraryId": "System.Net.Http.Json",
       "targetGraphs": [
         "net10.0"
       ]

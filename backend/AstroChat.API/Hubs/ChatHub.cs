@@ -5,6 +5,9 @@ using AstroChat.Infrastructure.Data;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using AstroChat.API.Services;
+using AstroChat.Domain.Enums;
 
 namespace AstroChat.API.Hubs;
 
@@ -15,21 +18,27 @@ public class ChatHub : Hub
     private readonly IAstrologerService  _astrologerService;
     private readonly AppDbContext        _db;
     private readonly ILogger<ChatHub>   _logger;
+    private readonly IHandoverService _handoverService;
+    private readonly IServiceScopeFactory _scopeFactory;
 
     // In-memory connection tracking (use Redis for production multi-server)
     private static readonly Dictionary<string, Guid> _connectionToUser = new();
-    private static readonly Dictionary<Guid, string> _userToConnection = new();
+    private static readonly Dictionary<Guid, HashSet<string>> _userToConnections = new();
 
     public ChatHub(
         IChatService chatService,
         IAstrologerService astrologerService,
         AppDbContext db,
-        ILogger<ChatHub> logger)
+        ILogger<ChatHub> logger,
+        IHandoverService handoverService,
+        IServiceScopeFactory scopeFactory)
     {
         _chatService       = chatService;
         _astrologerService = astrologerService;
         _db                = db;
         _logger            = logger;
+        _handoverService = handoverService;
+        _scopeFactory = scopeFactory;
     }
 
     // -------------------------------------------------------
@@ -40,16 +49,66 @@ public class ChatHub : Hub
         var userId = GetUserId();
         var role   = GetUserRole();
 
+
         lock (_connectionToUser)
         {
             _connectionToUser[Context.ConnectionId] = userId;
-            _userToConnection[userId]               = Context.ConnectionId;
+            if (!_userToConnections.ContainsKey(userId))
+            {
+                _userToConnections[userId] = new HashSet<string>();
+            }
+            _userToConnections[userId].Add(Context.ConnectionId);
         }
 
         // Astrologers join a shared group
         if (role == "Astrologer")
-            await Groups.AddToGroupAsync(Context.ConnectionId, "Astrologers");
+        {
+            await Groups.AddToGroupAsync(
+                Context.ConnectionId,
+                "Astrologers");
 
+            var astrologerId = await ResolveAstrologerIdAsync();
+            if (astrologerId.HasValue)
+            {
+                var astrologer = await _db.Astrologers
+                    .FirstOrDefaultAsync(a => a.Id == astrologerId.Value);
+
+                if (astrologer != null)
+                {
+                    astrologer.Status = AstrologerStatus.Online;
+                    astrologer.SignalRConnectionId = Context.ConnectionId;
+                    astrologer.StatusUpdatedAt = DateTime.UtcNow;
+
+                    await _db.SaveChangesAsync();
+
+                    _logger.LogInformation(
+                        "Astrologer {AstrologerId} connected online for user {UserId} with SignalR id {ConnId}",
+                        astrologerId,
+                        userId,
+                        Context.ConnectionId);
+
+                    // Check for any queued chats and assign them to this astrologer
+                    _ = Task.Run(async () =>
+                    {
+                        await _handoverService.AssignQueuedChatsAsync(astrologerId.Value);
+                    });
+                }
+                else
+                {
+                    _logger.LogWarning(
+                        "Connected astrologer {AstrologerId} for user {UserId} not found in database.",
+                        astrologerId,
+                        userId);
+                }
+            }
+            else
+            {
+                _logger.LogWarning(
+                    "Astrologer connected but no astrologer profile could be resolved for user {UserId}. ConnectionId={ConnId}",
+                    userId,
+                    Context.ConnectionId);
+            }
+        }
         _logger.LogInformation(
             "User {UserId} ({Role}) connected: {ConnId}",
             userId, role, Context.ConnectionId);
@@ -65,21 +124,131 @@ public class ChatHub : Hub
         lock (_connectionToUser)
         {
             _connectionToUser.Remove(Context.ConnectionId);
-            _userToConnection.Remove(userId);
+            if (_userToConnections.ContainsKey(userId))
+            {
+                _userToConnections[userId].Remove(Context.ConnectionId);
+                if (_userToConnections[userId].Count == 0)
+                {
+                    _userToConnections.Remove(userId);
+                }
+            }
         }
 
-        // If astrologer disconnects — set offline
+        // If astrologer disconnects — check if all connections are gone
         if (role == "Astrologer")
         {
-            var astrologerIdClaim = Context.User?
-                .FindFirst("AstrologerId")?.Value;
+            var astrologerId = await ResolveAstrologerIdAsync();
 
-            if (Guid.TryParse(astrologerIdClaim, out var astrologerId))
+            if (!astrologerId.HasValue)
             {
-                await _astrologerService.UpdateStatusAsync(astrologerId, "Offline");
-                await Clients.All.SendAsync(
-                    "AstrologerStatusChanged",
-                    astrologerId, "Offline");
+                _logger.LogWarning(
+                    "Astrologer disconnected with missing or invalid astrologer profile. UserId: {UserId}",
+                    userId);
+            }
+            else
+            {
+                using (var scope = _scopeFactory.CreateScope())
+                {
+                    var scopedDb = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+                    var scopedLogger = scope.ServiceProvider.GetRequiredService<ILogger<ChatHub>>();
+
+                    var astrologer = await scopedDb.Astrologers
+                        .FirstOrDefaultAsync(a => a.Id == astrologerId.Value);
+
+                    if (astrologer != null)
+                    {
+                        // Check if astrologer still has active connections
+                        bool hasActiveConnections;
+                        lock (_connectionToUser)
+                        {
+                            hasActiveConnections = _userToConnections.ContainsKey(userId) && _userToConnections[userId].Count > 0;
+                        }
+
+                        if (!hasActiveConnections)
+                        {
+                            // No more connections - schedule offline/handover after a short grace period
+                            scopedLogger.LogInformation(
+                                "HANDOVER_DEBUG: Astrologer {AstrologerId} fully disconnected (no active connections). Waiting for reconnect before handover...",
+                                astrologerId.Value);
+
+                            _ = Task.Run(async () =>
+                            {
+                                await Task.Delay(TimeSpan.FromSeconds(5));
+
+                                bool stillDisconnected;
+                                lock (_connectionToUser)
+                                {
+                                    stillDisconnected = !(_userToConnections.ContainsKey(userId) && _userToConnections[userId].Count > 0);
+                                }
+
+                                if (!stillDisconnected)
+                                {
+                                    scopedLogger.LogInformation(
+                                        "HANDOVER_DEBUG: Astrologer {AstrologerId} reconnected before handover. Skipping offline processing.",
+                                        astrologerId.Value);
+                                    return;
+                                }
+
+                                using var retryScope = _scopeFactory.CreateScope();
+                                var retryDb = retryScope.ServiceProvider.GetRequiredService<AppDbContext>();
+                                var retryLogger = retryScope.ServiceProvider.GetRequiredService<ILogger<ChatHub>>();
+                                var retryHandover = retryScope.ServiceProvider.GetRequiredService<IHandoverService>();
+
+                                var retryAstrologer = await retryDb.Astrologers
+                                    .FirstOrDefaultAsync(a => a.Id == astrologerId.Value);
+
+                                if (retryAstrologer == null)
+                                {
+                                    retryLogger.LogWarning(
+                                        "HANDOVER_DEBUG: Astrologer {AstrologerId} not found during offline retry.",
+                                        astrologerId.Value);
+                                    return;
+                                }
+
+                                lock (_connectionToUser)
+                                {
+                                    stillDisconnected = !(_userToConnections.ContainsKey(userId) && _userToConnections[userId].Count > 0);
+                                }
+
+                                if (!stillDisconnected)
+                                {
+                                    retryLogger.LogInformation(
+                                        "HANDOVER_DEBUG: Astrologer {AstrologerId} reconnected after delay. No handover needed.",
+                                        astrologerId.Value);
+                                    return;
+                                }
+
+                                retryAstrologer.Status = AstrologerStatus.Offline;
+                                retryAstrologer.SignalRConnectionId = null;
+                                retryAstrologer.LastSeenAt = DateTime.UtcNow;
+                                await retryDb.SaveChangesAsync();
+
+                                retryLogger.LogInformation(
+                                    "HANDOVER_DEBUG: Astrologer {AstrologerId} confirmed offline after delay. Starting handover...",
+                                    astrologerId.Value);
+
+                                await retryHandover.HandleAstrologerDisconnectAsync(astrologerId.Value);
+                            });
+                        }
+                        else
+                        {
+                            // Still has other connections - update to latest connection ID
+                            string latestConnectionId;
+                            lock (_connectionToUser)
+                            {
+                                latestConnectionId = _userToConnections[userId].Last();
+                            }
+                            astrologer.SignalRConnectionId = latestConnectionId;
+                            await scopedDb.SaveChangesAsync();
+
+                            scopedLogger.LogInformation(
+                                "HANDOVER_DEBUG: Astrologer {AstrologerId} disconnected one connection but still has {ConnectionCount} active connections. Updated SignalRConnectionId to {LatestConnId}",
+                                astrologerId.Value,
+                                _userToConnections[userId].Count,
+                                latestConnectionId);
+                        }
+                    }
+                }
             }
         }
 
@@ -126,30 +295,7 @@ public class ChatHub : Hub
             Context.ConnectionId, $"chat:{chatId}");
     }
 
-    // -------------------------------------------------------
-    // Send message — real-time broadcast to chat room
-    // -------------------------------------------------------
-    // public async Task SendMessage(SendMessageHubDto dto)
-    // {
-    //     var senderId   = GetUserId();
-    //     var senderRole = GetUserRole();
-
-    //     try
-    //     {
-    //         var message = await _chatService.SendMessageAsync(
-    //             dto.ChatId, senderId, senderRole,
-    //             dto.Content, dto.MessageType ?? "Text");
-
-    //         // Broadcast to everyone in the chat room
-    //         await Clients.Group($"chat:{dto.ChatId}")
-    //             .SendAsync("ReceiveMessage", message);
-    //     }
-    //     catch (Exception ex)
-    //     {
-    //         _logger.LogError(ex, "SendMessage failed");
-    //         await Clients.Caller.SendAsync("Error", ex.Message);
-    //     }
-    // }
+    
 
     public async Task SendMessage(SendMessageHubDto dto)
 {
@@ -292,17 +438,26 @@ public class ChatHub : Hub
         if (!Guid.TryParse(astrologerIdStr, out var astrologerId))
             return;
 
-        // Trigger handover to find next astrologer
-        var summary = await _chatService.HandoverChatAsync(
-            chatId, astrologerId, "Rejected");
-
         var chat = await _db.Chats
             .Include(c => c.CurrentAstrologer)
+            .Include(c => c.User)
+            .FirstOrDefaultAsync(c => c.Id == chatId);
+
+        if (chat is null || chat.CurrentAstrologerId != astrologerId)
+        {
+            await Clients.Caller.SendAsync("Error", "Chat not available.");
+            return;
+        }
+
+        await _handoverService.ManualHandoverAsync(chatId, "Rejected");
+
+        chat = await _db.Chats
+            .Include(c => c.CurrentAstrologer)
+            .Include(c => c.User)
             .FirstOrDefaultAsync(c => c.Id == chatId);
 
         if (chat?.CurrentAstrologerId.HasValue == true)
         {
-            // Notify new astrologer
             var newAstrologer = await _db.Astrologers
                 .Include(a => a.User)
                 .FirstOrDefaultAsync(a => a.Id == chat.CurrentAstrologerId);
@@ -315,7 +470,7 @@ public class ChatHub : Hub
                     await Clients.Client(connId).SendAsync("NewChatHandover", new
                     {
                         ChatId   = chatId,
-                        Summary  = summary,
+                        Summary  = chat.AiSummary,
                         UserName = chat.User?.Username
                     });
                 }
@@ -332,24 +487,32 @@ public class ChatHub : Hub
         if (!Guid.TryParse(astrologerIdStr, out var astrologerId))
             return;
 
-        var summary = await _chatService.HandoverChatAsync(
-            chatId, astrologerId, reason);
-
         var chat = await _db.Chats
             .Include(c => c.User)
             .Include(c => c.CurrentAstrologer)
             .FirstOrDefaultAsync(c => c.Id == chatId);
 
-        // Notify the chat room about handover
+        if (chat is null || chat.CurrentAstrologerId != astrologerId)
+        {
+            await Clients.Caller.SendAsync("Error", "Chat not available.");
+            return;
+        }
+
+        await _handoverService.ManualHandoverAsync(chatId, reason);
+
+        chat = await _db.Chats
+            .Include(c => c.User)
+            .Include(c => c.CurrentAstrologer)
+            .FirstOrDefaultAsync(c => c.Id == chatId);
+
         await Clients.Group($"chat:{chatId}").SendAsync("ChatHandedOver", new
         {
             ChatId          = chatId,
-            Summary         = summary,
+            Summary         = chat?.AiSummary,
             NewAstrologer   = chat?.CurrentAstrologer?.DisplayName,
             Reason          = reason
         });
 
-        // Notify new astrologer if online
         if (chat?.CurrentAstrologer is not null)
         {
             var newConnId = GetConnectionIdForUser(chat.CurrentAstrologer.UserId);
@@ -358,7 +521,7 @@ public class ChatHub : Hub
                 await Clients.Client(newConnId).SendAsync("NewChatHandover", new
                 {
                     ChatId   = chatId,
-                    Summary  = summary,
+                    Summary  = chat.AiSummary,
                     UserName = chat.User?.Username,
                     Country  = chat.User?.CountryName
                 });
@@ -372,6 +535,61 @@ public class ChatHub : Hub
     // -------------------------------------------------------
     // Helpers
     // -------------------------------------------------------
+    private async Task<Guid?> ResolveAstrologerIdAsync()
+    {
+        var userId = GetUserId();
+        var astrologerIdClaim = Context.User?.FindFirst("AstrologerId")?.Value;
+
+        if (Guid.TryParse(astrologerIdClaim, out var claimedAstrologerId))
+        {
+            var astrologer = await _db.Astrologers
+                .FirstOrDefaultAsync(a => a.Id == claimedAstrologerId);
+
+            if (astrologer != null)
+            {
+                if (astrologer.UserId != userId)
+                {
+                    _logger.LogWarning(
+                        "AstrologerId claim {ClaimedAstrologerId} is associated with different user {AstrologerUserId} than current user {UserId}. Falling back to user lookup.",
+                        claimedAstrologerId,
+                        astrologer.UserId,
+                        userId);
+                }
+                else
+                {
+                    _logger.LogInformation(
+                        "Resolved astrologer {AstrologerId} by claim for user {UserId}.",
+                        claimedAstrologerId,
+                        userId);
+                    return claimedAstrologerId;
+                }
+            }
+            else
+            {
+                _logger.LogWarning(
+                    "AstrologerId claim {ClaimedAstrologerId} does not match any astrologer record. Falling back to user lookup.",
+                    claimedAstrologerId);
+            }
+        }
+
+        var fallbackAstrologer = await _db.Astrologers
+            .FirstOrDefaultAsync(a => a.UserId == userId);
+
+        if (fallbackAstrologer != null)
+        {
+            _logger.LogInformation(
+                "Resolved astrologer {AstrologerId} by user id {UserId} after claim fallback.",
+                fallbackAstrologer.Id,
+                userId);
+            return fallbackAstrologer.Id;
+        }
+
+        _logger.LogWarning(
+            "Unable to resolve astrologer profile for user {UserId}.",
+            userId);
+        return null;
+    }
+
     private Guid GetUserId()
         => Guid.Parse(Context.User!.FindFirst(ClaimTypes.NameIdentifier)!.Value);
 
@@ -382,8 +600,8 @@ public class ChatHub : Hub
     {
         lock (_connectionToUser)
         {
-            return _userToConnection.TryGetValue(userId, out var connId)
-                ? connId : null;
+            return _userToConnections.TryGetValue(userId, out var connections) && connections.Count > 0
+                ? connections.Last() : null;
         }
     }
 }

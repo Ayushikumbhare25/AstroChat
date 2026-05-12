@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("AstroChat.Application")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+38d02f1001bbec98dc43be747a4fd1d9f7357e1a")]
 [assembly: System.Reflection.AssemblyProductAttribute("AstroChat.Application")]
 [assembly: System.Reflection.AssemblyTitleAttribute("AstroChat.Application")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

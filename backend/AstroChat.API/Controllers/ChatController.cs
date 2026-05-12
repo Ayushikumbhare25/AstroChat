@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using AstroChat.API.Services;
 using AstroChat.Application.DTOs.Chat;
 using AstroChat.Application.Interfaces;
 using Microsoft.AspNetCore.Authorization;
@@ -12,9 +13,13 @@ namespace AstroChat.API.Controllers;
 public class ChatController : ControllerBase
 {
     private readonly IChatService _chatService;
+    private readonly IHandoverService _handoverService;
 
-    public ChatController(IChatService chatService)
-        => _chatService = chatService;
+    public ChatController(IChatService chatService, IHandoverService handoverService)
+    {
+        _chatService = chatService;
+        _handoverService = handoverService;
+    }
 
     // POST /api/chat — start a new chat
     [HttpPost]
@@ -110,9 +115,14 @@ public async Task<IActionResult> SendMessage([FromBody] SendMessageDto dto)
             if (!Guid.TryParse(astrologerIdStr, out var astrologerId))
                 return Forbid();
 
-            var summary = await _chatService.HandoverChatAsync(
-                id, astrologerId, dto.Reason);
-            return Ok(new { summary });
+            var success = await _handoverService.ManualHandoverAsync(id, dto.Reason);
+            var chat = await _chatService.GetChatAsync(id);
+
+            return Ok(new
+            {
+                success,
+                summary = chat?.AiSummary
+            });
         }
         catch (KeyNotFoundException)
         {
