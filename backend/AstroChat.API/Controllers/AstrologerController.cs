@@ -1,14 +1,14 @@
 using AstroChat.Application.Interfaces;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Mvc;
-using AstroChat.Application.DTOs.Astrologer;
-using AstroChat.API.Hubs;
+using Microsoft.AspNetCore.Mvc;               //ASP.NET Core API banane ke liye important classes deta hai
+using AstroChat.Application.DTOs.Astrologer;   //Ye sirf data bhejne/receive karne ke liye use hota hai.
+using AstroChat.API.Hubs;                       //Real-time communication.
 using Microsoft.AspNetCore.SignalR;
 
 namespace AstroChat.API.Controllers;
 
 [ApiController]
-[Route("api/[controller]")]
+[Route("api/[controller]")]               //it only take core class name
 public class AstrologerController : ControllerBase
 {
     private readonly IAstrologerService _service;

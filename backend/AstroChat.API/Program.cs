@@ -10,16 +10,16 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 
-var builder = WebApplication.CreateBuilder(args);
-
-builder.Services.AddHttpContextAccessor();
+var builder = WebApplication.CreateBuilder(args);                             //object class and method dono hai, builder ke through hum services add karenge and app banayenge
+ 
+builder.Services.AddHttpContextAccessor();                                      //ye service hume HTTP context access karne deta hai, jaise user info lena, request details, etc. Ye mainly humare services ke liye useful hoga jab hume current user ke context me kaam karna ho.
 // ============================================================
 // 1. DATABASE
 // ============================================================
 builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseNpgsql(
+    options.UseNpgsql(                                                                    //to use postgresql database
         builder.Configuration.GetConnectionString("DefaultConnection"),
-        b => b.MigrationsAssembly("AstroChat.Infrastructure")
+        b => b.MigrationsAssembly("AstroChat.Infrastructure")                                    //Infrastructure layer handles database logic.
     ));
 
 // ============================================================
@@ -56,7 +56,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
                     && path.StartsWithSegments("/hubs/chat"))
                 {
                     context.Token = accessToken;
-                }
+                }   
                 return Task.CompletedTask;
             }
         };
@@ -102,9 +102,10 @@ builder.Services.AddCors(options =>
 // ============================================================
 // 5. DEPENDENCY INJECTION
 // ============================================================
-builder.Services.AddScoped<IAuthService,       AuthService>();
-builder.Services.AddScoped<IAstrologerService, AstrologerService>();
-builder.Services.AddScoped<IChatService,       ChatService>();
+//dependency injection is used to create a object of a class and inject it into another class where it is needed, instead of creating an object of that class in the class where it is needed. This helps in loose coupling and makes the code more testable and maintainable.
+builder.Services.AddScoped<IAuthService,       AuthService>();         //it is user for authentication and authorization, like login, register, token generation, etc.
+builder.Services.AddScoped<IAstrologerService, AstrologerService>();  //it is written here because it is used in astrologer controller, and it is responsible for handlling all the business logic related to astrologers, like fetching astrologer list, updating status, etc.
+builder.Services.AddScoped<IChatService,       ChatService>();         //it is written here because it is used for  chat
 builder.Services.AddScoped<IAIService,         AIService>();
 builder.Services.AddScoped<IHandoverService, HandoverService>();
 
